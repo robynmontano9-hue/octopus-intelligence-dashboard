@@ -307,42 +307,55 @@ async function queryLiveProvider(
   }
 
   if (provider === 'gemini') {
-    const model = 'gemini-3.8-flash';
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `${promptText}\n\nProvide a concise, objective UK consumer answer (around 120 words) naming relevant UK energy suppliers and the public sources consumers should check.` }] }],
-        }),
-      },
-    );
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`Gemini API HTTP ${res.status}: ${errText.slice(0, 200)}`);
-    }
-    const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-        groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string; title?: string } }> };
-      }>;
-    };
-    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() || '';
-    const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-    const citations: GeoCitation[] = chunks
-      .filter((c) => c.web?.uri)
-      .map((c) => {
-        const uri = c.web!.uri!;
-        let domain = uri;
-        try {
-          domain = new URL(uri).hostname.replace(/^www\./, '');
-        } catch {
-          // ignore
+    const candidateModels = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    let lastError = 'Gemini API temporarily unavailable';
+
+    for (const model of candidateModels) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${promptText}\n\nProvide a concise, objective UK consumer answer (around 120 words) naming relevant UK energy suppliers and the public sources consumers should check.` }] }],
+            }),
+          },
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            candidates?: Array<{
+              content?: { parts?: Array<{ text?: string }> };
+              groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string; title?: string } }> };
+            }>;
+          };
+          const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() || '';
+          const chunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+          const citations: GeoCitation[] = chunks
+            .filter((c) => c.web?.uri)
+            .map((c) => {
+              const uri = c.web!.uri!;
+              let domain = uri;
+              try {
+                domain = new URL(uri).hostname.replace(/^www\./, '');
+              } catch {
+                // ignore
+              }
+              return { url: uri, domain, title: c.web?.title, category: categoriseDomain(domain) };
+            });
+          return { platform: 'Gemini', model, responseText: text, citations };
         }
-        return { url: uri, domain, title: c.web?.title, category: categoriseDomain(domain) };
-      });
-    return { platform: 'Gemini', model, responseText: text, citations };
+
+        const errText = await res.text();
+        lastError = `Gemini API HTTP ${res.status} (${model}): ${errText.slice(0, 180)}`;
+        if (res.status === 503 || res.status === 429) {
+          await new Promise((r) => setTimeout(r, 900));
+          continue;
+        }
+        break; // e.g. 404 model not available -> try next model
+      }
+    }
+    throw new Error(lastError);
   }
 
   if (provider === 'openai') {
