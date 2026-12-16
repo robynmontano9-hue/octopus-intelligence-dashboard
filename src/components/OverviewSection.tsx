@@ -184,8 +184,10 @@ export const OverviewSection: React.FC<Props> = ({
             <span className="text-3xl font-bold font-mono text-white">{kpis.totalArticles}</span>
             <span className="text-xs text-octo-turquoise">unique stories</span>
           </div>
-          <p className="text-xs text-octo-muted mt-2">
-            Live UK press, Ofgem &amp; DESNZ announcements ({kpis.duplicatesMergedTotal} duplicates merged)
+          <p className="text-xs text-octo-muted mt-2 leading-relaxed">
+            <strong className="text-pink-300">{kpis.directOctopusCount}</strong> Octopus ·{' '}
+            <strong className="text-purple-200">{kpis.competitorFocusCount}</strong> Competitor-only ·{' '}
+            <strong className="text-octo-turquoise">{kpis.industryOpportunityCount}</strong> Wider sector
           </p>
         </div>
 
@@ -200,7 +202,9 @@ export const OverviewSection: React.FC<Props> = ({
               {octopusToneLabel} ({kpis.octopusSentiment >= 0 ? `+${kpis.octopusSentiment}` : kpis.octopusSentiment})
             </span>
           </div>
-          <p className="text-xs text-octo-muted mt-2">Articles directly naming Octopus Energy in this period</p>
+          <p className="text-xs text-octo-muted mt-2">
+            Direct mentions ({kpis.totalArticles ? Math.round((kpis.directOctopusCount / kpis.totalArticles) * 100) : 0}% of all tracked UK energy news)
+          </p>
         </div>
 
         <div className="octo-surface rounded-2xl p-5">
@@ -216,7 +220,7 @@ export const OverviewSection: React.FC<Props> = ({
             onClick={onJumpToRegional}
             className="text-xs text-octo-turquoise hover:underline mt-2 inline-flex items-center gap-1"
           >
-            See where Octopus can comment <ArrowUpRight className="w-3.5 h-3.5" />
+            Stories not naming a supplier yet <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -227,9 +231,13 @@ export const OverviewSection: React.FC<Props> = ({
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-3xl font-bold font-mono text-white">{kpis.negativeRiskCount}</span>
-            <span className="text-xs text-pink-300">negative-tone stories</span>
+            <span className="text-xs text-pink-300">
+              of {kpis.totalArticles} ({kpis.totalArticles ? Math.round((kpis.negativeRiskCount / kpis.totalArticles) * 100) : 0}%)
+            </span>
           </div>
-          <p className="text-xs text-octo-muted mt-2">Bill rises, smart-meter faults, complaints &amp; Ofgem probes</p>
+          <p className="text-xs text-octo-muted mt-2">
+            Negative-tone subset across all {kpis.totalArticles} stories (bills, faults, probes)
+          </p>
         </div>
 
         <div className="octo-surface rounded-2xl p-5 sm:col-span-2 xl:col-span-1">

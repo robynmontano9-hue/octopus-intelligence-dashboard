@@ -322,9 +322,14 @@ export const RegionalIntelligenceSection: React.FC<Props> = ({
                     </div>
                   </div>
                   <div className="rounded-xl bg-octo-navy/90 border border-octo-border/70 p-3">
-                    <div className="text-[11px] text-octo-muted">PR Opportunity</div>
+                    <div className="text-[11px] text-octo-muted">PR Opportunity Score</div>
                     <div className="text-xl font-bold font-mono text-octo-turquoise mt-0.5">
                       {selectedRegion.metrics.opportunityScore}/100
+                    </div>
+                    <div className="text-[10px] text-octo-muted leading-tight mt-1">
+                      {selectedRegion.metrics.octopusMentions === 0 && selectedRegion.metrics.totalCoverage > 0
+                        ? 'Active local news + 0 Octopus mentions'
+                        : 'Local news activity vs. Octopus presence'}
                     </div>
                   </div>
                 </div>
@@ -398,9 +403,12 @@ export const RegionalIntelligenceSection: React.FC<Props> = ({
 
                 {/* Recent Regional Energy News */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-octo-muted flex items-center gap-1.5 mb-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-octo-muted flex items-center gap-1.5">
                     <Newspaper className="w-3.5 h-3.5 text-octo-pink" /> Recent Live Energy News in {selectedRegion.displayName} (showing {selectedRegion.recentArticles.length} of {selectedRegion.metrics.totalCoverage})
                   </h4>
+                  <p className="text-[11px] text-octo-muted mt-0.5 mb-2.5">
+                    Tracks all local energy stories (not just Octopus mentions) so your PR team can spot active news cycles to pitch into.
+                  </p>
                   {selectedRegion.recentArticles.length === 0 ? (
                     <div className="p-3.5 rounded-xl bg-octo-navy/60 border border-octo-border/50 text-xs text-octo-muted flex items-center gap-2">
                       <Flame className="w-4 h-4 text-octo-turquoise shrink-0" />
@@ -416,6 +424,21 @@ export const RegionalIntelligenceSection: React.FC<Props> = ({
                           rel="noreferrer"
                           className="block p-3 rounded-xl bg-octo-navy/80 border border-octo-border/60 hover:border-octo-pink/50 transition"
                         >
+                          <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                            {art.coverage_type === 'direct_octopus' ? (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-octo-pink/20 text-pink-200 border border-octo-pink/40">
+                                Mentions Octopus
+                              </span>
+                            ) : art.coverage_type === 'competitor_focus' ? (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-octo-purple/20 text-purple-200 border border-octo-purple/40">
+                                Competitor Story
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-octo-turquoise/15 text-teal-200 border border-octo-turquoise/35">
+                                Wider Sector Story
+                              </span>
+                            )}
+                          </div>
                           <div className="text-xs font-semibold text-white leading-snug">{art.title}</div>
                           <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-octo-muted">
                             <span className="text-purple-200">{art.publication}</span>
